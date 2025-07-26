@@ -1,0 +1,38 @@
+name: Run JMeter Test Manually
+
+on:
+  workflow_dispatch:  # Manual trigger
+
+jobs:
+  jmeter-run:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v3
+
+      - name: Set up Java
+        uses: actions/setup-java@v3
+        with:
+          java-version: '11'
+          distribution: 'temurin'
+
+      - name: Download and Install JMeter
+        run: |
+          wget https://downloads.apache.org//jmeter/binaries/apache-jmeter-5.6.3.tgz
+          tar -xzf apache-jmeter-5.6.3.tgz
+          echo "JMETER_HOME=$PWD/apache-jmeter-5.6.3" >> $GITHUB_ENV
+          echo "$PWD/apache-jmeter-5.6.3/bin" >> $GITHUB_PATH
+
+      - name: Run JMeter Test Plan
+        run: |
+          mkdir -p results
+          jmeter -n -t Assessment.jmx -l results/result.jtl -e -o results/html-report
+
+      - name: Upload JMeter Results as Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jmeter-results
+          path: |
+            results/result.jtl
+            results/html-report/
